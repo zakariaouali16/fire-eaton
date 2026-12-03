@@ -1,0 +1,31 @@
+NEW COLUMNS ADDED TO THE DATASET
+================================
+Created: 2026-12-03 01:29
+Template: Eaton_fire_compiled_template (blank).xlsx (70 columns, A-BR)
+
+Rule 4 of the extraction instructions: when a report contains information that
+does not fit any existing template column, add a new column named after the
+section title and inform the supervisor. The columns below were added for that
+reason. They are on the main sheet, to the right of the template's last column
+(PDF_Page_Count). Text is copied verbatim; reports without the section are blank.
+
+BS. Forest_Closures
+   Reports with this section: 2 of 2
+   First: Report_Sequence 001 (EF_20260806_1044, 08/06/2026 10:44 AM)
+   Last:  Report_Sequence 002 (EF_20260806_1047, 08/06/2026 10:47 AM)
+   Section title(s) on the report pages:
+     - "Forest Closures" (2 reports)
+
+BT. Pasadena_Unified_School_District
+   Reports with this section: 2 of 2
+   First: Report_Sequence 001 (EF_20260806_1044, 08/06/2026 10:44 AM)
+   Last:  Report_Sequence 002 (EF_20260806_1047, 08/06/2026 10:47 AM)
+   Section title(s) on the report pages:
+     - "Pasadena Unified School District" (2 reports)
+
+BU. Fuels_Treatment_Effectiveness_Report
+   Reports with this section: 2 of 2
+   First: Report_Sequence 001 (EF_20260806_1044, 08/06/2026 10:44 AM)
+   Last:  Report_Sequence 002 (EF_20260806_1047, 08/06/2026 10:47 AM)
+   Section title(s) on the report pages:
+     - "Fuels Treatment Effectiveness Report" (2 reports)

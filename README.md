@@ -23,12 +23,12 @@ python fire_bot.py fill --incident palisades -o palisades_fire_compiled.xlsx
 What you get:
 
 - **the professor's template, filled in.** If `Eaton_fire_compiled_template (blank).xlsx` is in the folder, the bot fills a copy of it, so the first sheet has exactly the template's 70 columns, header colours, column widths and cell formats. Use `--template X.xlsx` to pick a different template file.
-- column B as in the template: blank header, with the update title from the index page in each row, e.g. `Update as of August 6, 2026 at 10:47 AM`
-- rows numbered `001` (oldest) to `211` (newest)
-- an `Extra_Sections` sheet for sections the template has no column for, such as School_Closures, Forest_Closures and Do_Not_Drink_Order. Its rows line up with the main sheet by `Report_Sequence`.
-- a `Sources` sheet with each row's title, `Report_ID` (e.g. `EF_20250107_1849`: fire initials, date, 24-hour time; `_2` for a second post in the same minute), PDF name and source URL
+- `Report_ID` in column B (the template leaves that header blank; the instructions name it), e.g. `EF_20250107_1849`: fire initials, the date, then the time on a 24-hour clock. If two updates were posted in the same minute, the later one gets `_2`.
+- rows numbered `001` (oldest) to `211` (newest), in chronological order as the instructions require
+- new columns (Rule 4) for sections the template has no column for, such as School_Closures, Forest_Closures and Do_Not_Drink_Order. They are on the main sheet, to the right of the template's last column (PDF_Page_Count).
+- a `Sources` sheet with each row's index-page title (`Update as of …`), Report_ID, PDF name and source URL
 - `<incident>_pdfs/`: one PDF per report, named the way the existing workbook names them. A second report posted in the same minute gets `_part2`.
-- `NEW_COLUMNS_README_<incident>.md`: written only if a page has a heading that no column covers. That heading gets its own column on the `Extra_Sections` sheet, named from the section title (e.g. `Utility_Restoration`). The instructions say to tell your supervisor about any new columns, and this file lists them for you.
+- `NEW_COLUMNS_<incident>.txt`: a note for your supervisor listing every new column: its column letter, how many reports use it, the first and last report, and the section title(s) on the pages. Rule 4 says to inform the supervisor about new columns. A heading that no column covers gets its own column, named from the section title (e.g. `Utility_Restoration`).
 - `verify_report_<incident>.xlsx`: the automatic PDF check (see below).
 
 If the workbook is open in Excel when the bot saves, it saves a copy with a timestamp in the name instead of failing.
@@ -83,6 +83,7 @@ All the routing is in the dictionaries at the top of `fire_bot.py`:
 
 - `FACT_LABELS`: Incident Facts / Assigned Resources labels → column
 - `HEADING_ALIASES`: section headings (with alternate wordings) → column
+- `CONTENT_HEADINGS`: headings that belong in an existing column (Rule 4 adds a column only when nothing fits). The heading text is copied into the cell too, e.g. *State & Local Road Closures* → `Road_Closure_Sources`, and the sub-headings of the *Do Not Drink Order* notice → `Do_Not_Drink_Order`
 - `INLINE_LABELS`: bold labels (the label itself is the column name, so only the text after it is copied) at the start of a paragraph, such as *Small Animals:*, *Westside Location*, *OPEN TO RESIDENTS ONLY!* or *Missing Persons Hotline:* → column
 - `LINE_RULES`: paragraphs matched by pattern. For example, curfew lines inside the evacuation sections go to `Curfew_Order`.
 

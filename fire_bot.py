@@ -56,15 +56,17 @@ ID_PREFIX = {"eaton": "EF", "palisades": "PF"}
 # The professor's template (blank workbook). When it is in the working folder
 # the bot fills a copy of it, so header colours, widths and formats match.
 DEFAULT_TEMPLATE = "Eaton_fire_compiled_template (blank).xlsx"
-# Column B has a blank header in the template and holds the index-page title
-# ("Update as of August 6, 2026 at 10:47 AM"). Internally it is "Update_Title".
+# Column B has a blank header in the template; the instructions make it
+# Report_ID (e.g. "PF_20250107_1106"), so the bot writes that header and value.
+# The index-page title ("Update as of ...") is kept on the Sources sheet.
 TITLE_COL = "Update_Title"
-EXTRA_SHEET = "Extra_Sections"
+EXTRA_SHEET = "Extra_Sections"      # only read, for workbooks made by older versions
 
 # Template column order: the template's 70 columns (A..BR). Sections the
-# template has no column for go to EXTRA_COLUMNS, written on the Extra_Sections sheet.
+# template has no column for (EXTRA_COLUMNS, or new headings) are added as new
+# columns to the right of the template's columns, as Rule 4 asks.
 COLUMNS = [
-    "Report_Sequence", TITLE_COL, "Incident_Name_Header", "Report_Date", "Report_Time",
+    "Report_Sequence", "Report_ID", "Incident_Name_Header", "Report_Date", "Report_Time",
     "Agencies_Listed_Top (social media links)", "Public_Information_Line", "Media_Line",
     "Online_Fire_Information", "Incident_Name", "Start_Date_Time", "Incident_Status", "Location",
     "Type", "Cause", "Counties", "Administration_Unit", "Unified_Command_Agency_Size", "Containment",
@@ -171,6 +173,18 @@ HEADING_ALIASES = {
     "Fuels_Treatment_Effectiveness_Report": ["fuels treatment effectiveness report",
                                              "fuels treatment effectiveness", "fuels treatment"],
 }
+# Headings that are part of a section's content rather than a section of their
+# own. They route to an existing column (Rule 4: a new column only when nothing
+# fits) and the heading text itself is copied into the cell, so nothing is lost.
+CONTENT_HEADINGS = {
+    "state & local road closures": "Road_Closure_Sources",
+    "virtual community meeting": "Community_Meeting",
+    "angeles national forest closure": "Forest_Closures",
+    # sub-headings inside the "Do Not Drink Order" section
+    "eaton fire evacuated areas of pasadena water and power water system": "Do_Not_Drink_Order",
+    "do not drink your water in the evacuated areas": "Do_Not_Drink_Order",
+    "failure to follow this advisory could result in illness": "Do_Not_Drink_Order",
+}
 # Top-level h2 bands that only group sub-sections; their own text (if any)
 # goes nowhere unless listed above (Assigned Resources is listed above).
 GROUP_HEADINGS = {"incident facts", "current situation", "evacuation zones",
@@ -231,6 +245,16 @@ _INLINE_INDEX = sorted(((norm_key(a), col, sc) for a, col, sc in INLINE_LABELS),
 
 
 _FACT_INDEX = {norm_key(k): v for k, v in FACT_LABELS.items()}
+_CONTENT_INDEX = sorted(((norm_key(k), v) for k, v in CONTENT_HEADINGS.items()),
+                        key=lambda x: -len(x[0]))
+
+
+def content_heading_column(text: str) -> str | None:
+    k = norm_key(text)
+    for key, col in _CONTENT_INDEX:
+        if k == key or k.startswith(key + " "):
+            return col
+    return None
 
 
 def heading_to_column(text: str) -> str | None:
@@ -379,12 +403,16 @@ def parse_report(html: str, url: str = "") -> tuple[dict, list[tuple[str, str]]]
                 put("Media_Line", ln)
             elif "online" in low and "information" in low:
                 put("Online_Fire_Information", ln)
+            elif re.search(r"https?://", ln):
+                # other "Agency: https://..." links in the same header block
+                put("Online_Fire_Information", ln)
 
     _prune(main)
     blocks = _flatten(main)
 
     # ---- body: state machine over headings / paragraphs / facts ----------
     unified_cmd = ""
+    headings: dict[str, list[str]] = {}
     section: str | None = None        # current column from heading
     inline: str | None = None         # current column from an "until" inline label
     seen_first_band = first_band is None
@@ -399,14 +427,22 @@ def parse_report(html: str, url: str = "") -> tuple[dict, list[tuple[str, str]]]
             if not b.text.strip():
                 continue                                   # blank heading: keep section
             inline = None
+            col = content_heading_column(b.text)
+            if col:                                        # heading is part of the content
+                section = col
+                put(col, b.text)
+                headings.setdefault(col, []).append(b.text)
+                continue
             col = heading_to_column(b.text)
             if col:
                 section = col
+                headings.setdefault(col, []).append(b.text)
             elif norm_key(b.text) in GROUP_HEADINGS:
                 section = None
             else:
                 col = new_column_name(b.text)
                 unmapped.append((b.text, col))
+                headings.setdefault(col, []).append(b.text)
                 section = col
             continue
         if not seen_first_band:
@@ -455,6 +491,7 @@ def parse_report(html: str, url: str = "") -> tuple[dict, list[tuple[str, str]]]
 
     if not row.get("Administration_Unit") and unified_cmd:
         put("Administration_Unit", unified_cmd)
+    row["_headings"] = headings          # column -> page heading(s) it came from
     return row, unmapped
 
 
@@ -630,10 +667,11 @@ def _style_header(ws) -> None:
 
 def write_workbook(path: Path, sheet: str, columns: list[str], extra_cols: list[str],
                    rows: list[dict], template: Path | None = None) -> Path:
-    """Main sheet = the template's columns, in the template's own formatting.
-    Sections the template has no column for go to the Extra_Sections sheet."""
+    """Main sheet = the template's columns in the template's own formatting,
+    then any new columns (Rule 4) to the right of them, styled the same way."""
     from copy import copy
 
+    all_cols = columns + extra_cols
     styles: dict[int, object] = {}
     if template:
         wb = openpyxl.load_workbook(template)
@@ -643,31 +681,31 @@ def write_workbook(path: Path, sheet: str, columns: list[str], extra_cols: list[
         if ws.max_row > 1:                     # template's pre-filled rows are replaced
             styles = {j: copy(ws.cell(2, j)._style) for j in range(1, len(columns) + 1)}
             ws.delete_rows(2, ws.max_row - 1)
+        for j, c in enumerate(columns, 1):     # blank template header (column B) -> Report_ID
+            if ws.cell(1, j).value is None:
+                ws.cell(1, j).value = c
+        head_style = copy(ws.cell(1, len(columns))._style)
+        text_style = copy(styles.get(3)) if 3 in styles else None
+        for j, c in enumerate(extra_cols, len(columns) + 1):
+            h = ws.cell(1, j, c)
+            h._style = copy(head_style)
+            ws.column_dimensions[get_column_letter(j)].width = 40
+            if text_style is not None:
+                styles[j] = text_style
     else:
         wb = openpyxl.Workbook()
         ws = wb.active
-        ws.append([None if c == TITLE_COL else c for c in columns])
+        ws.append(all_cols)
         _style_header(ws)
-        for i, col in enumerate(columns, 1):
+        for i, col in enumerate(all_cols, 1):
             ws.column_dimensions[get_column_letter(i)].width = 14 if len(col) < 14 else min(40, len(col))
         ws.freeze_panes = "A2"
     ws.title = sheet
     for i, r in enumerate(rows, 2):
-        for j, c in enumerate(columns, 1):
+        for j, c in enumerate(all_cols, 1):
             cell = ws.cell(i, j, r.get(c))
             if j in styles:
                 cell._style = copy(styles[j])  # the template's own cell format for this column
-
-    if extra_cols:
-        ex = wb.create_sheet(EXTRA_SHEET)
-        ex.append(["Report_Sequence", "Update_Title", *extra_cols])
-        for r in rows:
-            ex.append([r.get("Report_Sequence"), r.get(TITLE_COL), *[r.get(c) for c in extra_cols]])
-        _style_header(ex)
-        ex.freeze_panes = "C2"
-        ex.column_dimensions["B"].width = 40
-        for i in range(3, len(extra_cols) + 3):
-            ex.column_dimensions[get_column_letter(i)].width = 40
 
     src = wb.create_sheet("Sources")
     src.append(["Report_Sequence", "Update_Title", "Report_ID", "PDF_File_Name", "Source_URL"])
@@ -678,6 +716,46 @@ def write_workbook(path: Path, sheet: str, columns: list[str], extra_cols: list[
     for col, w in zip("ABCDE", (16, 40, 22, 70, 95)):
         src.column_dimensions[col].width = w
     return save_unlocked(wb, path)
+
+
+def write_new_columns_note(path: Path, extra_cols: list[str], rows: list[dict],
+                           template: Path | None, n_template_cols: int) -> Path:
+    """Plain-text note for the supervisor (Rule 4: 'If you add a new column,
+    please inform the supervisor')."""
+    lines = [
+        "NEW COLUMNS ADDED TO THE DATASET",
+        "=" * 32,
+        f"Created: {dt.datetime.now():%Y-%m-%d %H:%M}",
+        f"Template: {template.name if template else '(none)'} ({n_template_cols} columns, A-"
+        f"{get_column_letter(n_template_cols)})",
+        "",
+        "Rule 4 of the extraction instructions: when a report contains information that",
+        "does not fit any existing template column, add a new column named after the",
+        "section title and inform the supervisor. The columns below were added for that",
+        "reason. They are on the main sheet, to the right of the template's last column",
+        "(PDF_Page_Count). Text is copied verbatim; reports without the section are blank.",
+        "",
+    ]
+    for k, col in enumerate(extra_cols, n_template_cols + 1):
+        used = [r for r in rows if r.get(col) not in (None, "")]
+        heads: dict[str, int] = {}
+        for r in used:
+            for h in dict.fromkeys(r.get("_headings", {}).get(col, [])):
+                heads[h] = heads.get(h, 0) + 1
+        lines.append(f"{get_column_letter(k)}. {col}")
+        lines.append(f"   Reports with this section: {len(used)} of {len(rows)}")
+        if used:
+            lines.append(f"   First: Report_Sequence {used[0].get('Report_Sequence')} "
+                         f"({used[0].get('Report_ID')}, {used[0].get('Report_Date')} {used[0].get('Report_Time')})")
+            lines.append(f"   Last:  Report_Sequence {used[-1].get('Report_Sequence')} "
+                         f"({used[-1].get('Report_ID')}, {used[-1].get('Report_Date')} {used[-1].get('Report_Time')})")
+        if heads:
+            lines.append("   Section title(s) on the report pages:")
+            for h, n in sorted(heads.items(), key=lambda x: -x[1]):
+                lines.append(f'     - "{h}" ({n} report{"s" if n != 1 else ""})')
+        lines.append("")
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path
 
 
 def read_compiled(path: Path) -> tuple[list[str], list[dict]]:
@@ -977,7 +1055,7 @@ def main(argv=None) -> int:
     if template:
         hdr = [c.value for c in next(openpyxl.load_workbook(template, read_only=True)
                                      .worksheets[0].iter_rows(max_row=1))]
-        columns = [h if h else (TITLE_COL if i == 1 else f"Column_{i + 1}")
+        columns = [h if h else ("Report_ID" if i == 1 else f"Column_{i + 1}")
                    for i, h in enumerate(hdr)]
     # every known column the template lacks goes to the Extra_Sections sheet
     extra_cols = [c for c in COLUMNS + EXTRA_COLUMNS if c not in columns]
@@ -1018,13 +1096,11 @@ def main(argv=None) -> int:
     # drop extra columns that no report uses
     extra_cols = [c for c in extra_cols if any(r.get(c) not in (None, "") for r in rows)]
     if new_cols:
-        log = Path(f"NEW_COLUMNS_README_{slug}.md")
-        with log.open("w") as f:
-            f.write(f"# Headings with no column mapping (written to the {EXTRA_SHEET} sheet)\n\n"
-                    "| URL | Heading | New column |\n|---|---|---|\n")
-            for u, h, c in new_cols:
-                f.write(f"| {u} | {h} | {c} |\n")
-        print(f"! {len(new_cols)} unmapped heading(s) went to the {EXTRA_SHEET} sheet - see {log}")
+        print(f"! {len(new_cols)} heading(s) had no mapping and became new columns")
+    if extra_cols and args.mode == "fill":
+        log = write_new_columns_note(Path(f"NEW_COLUMNS_{slug}.txt"), extra_cols, rows,
+                                     template, len(columns))
+        print(f"! {len(extra_cols)} new column(s) added after the template's columns - see {log}")
 
     problems = quality_checks(rows, columns)
     if problems:
@@ -1039,10 +1115,9 @@ def main(argv=None) -> int:
             print("Stopping: structural check failed, workbook not written.")
             return 1
         out = write_workbook(out, sheet, columns, extra_cols, rows, template)
-        print(f"Wrote {len(rows)} rows x {len(columns)} template columns to {out}"
-              + (f" (layout from {template})" if template else "")
-              + (f"; {len(extra_cols)} extra section column(s) on the {EXTRA_SHEET} sheet"
-                 if extra_cols else ""))
+        print(f"Wrote {len(rows)} rows x {len(columns)} template columns"
+              + (f" + {len(extra_cols)} new column(s)" if extra_cols else "")
+              + f" to {out}" + (f" (layout from {template})" if template else ""))
         if pdf_dir and not args.no_verify:
             vout = Path(f"verify_report_{slug}.xlsx")
             print("Verifying every cell against the saved PDFs...")
