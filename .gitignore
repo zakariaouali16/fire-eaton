@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Generated report PDFs (large; re-made by `python fire_bot.py fill`)
+*_pdfs/
+
+# Test runs and generated reports
+test_*.xlsx
+verify_report_*.xlsx
+check_report_*.xlsx
+*_fire_compiled_2*.xlsx
+
+# Excel lock files
+~$*.xlsx
