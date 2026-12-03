@@ -1,6 +1,6 @@
 NEW COLUMNS ADDED TO THE DATASET
 ================================
-Created: 2026-12-03 01:29
+Created: 2026-12-03 01:41
 Template: Eaton_fire_compiled_template (blank).xlsx (70 columns, A-BR)
 
 Rule 4 of the extraction instructions: when a report contains information that
@@ -9,23 +9,70 @@ section title and inform the supervisor. The columns below were added for that
 reason. They are on the main sheet, to the right of the template's last column
 (PDF_Page_Count). Text is copied verbatim; reports without the section are blank.
 
-BS. Forest_Closures
-   Reports with this section: 2 of 2
-   First: Report_Sequence 001 (EF_20260806_1044, 08/06/2026 10:44 AM)
-   Last:  Report_Sequence 002 (EF_20260806_1047, 08/06/2026 10:47 AM)
+BS. School_Closures
+   Reports with this section: 78 of 211
+   First: Report_Sequence 009 (EF_20250107_2105, 01/07/2025 9:05 PM)
+   Last:  Report_Sequence 086 (EF_20250111_0624, 01/11/2025 6:24 AM)
    Section title(s) on the report pages:
-     - "Forest Closures" (2 reports)
+     - "School Closures" (78 reports)
 
-BT. Pasadena_Unified_School_District
-   Reports with this section: 2 of 2
-   First: Report_Sequence 001 (EF_20260806_1044, 08/06/2026 10:44 AM)
-   Last:  Report_Sequence 002 (EF_20260806_1047, 08/06/2026 10:47 AM)
+BT. Do_Not_Drink_Order
+   Reports with this section: 26 of 211
+   First: Report_Sequence 037 (EF_20250108_2029, 01/08/2025 8:29 PM)
+   Last:  Report_Sequence 062 (EF_20250110_0940, 01/10/2025 9:40 AM)
    Section title(s) on the report pages:
-     - "Pasadena Unified School District" (2 reports)
+     - "DO NOT DRINK YOUR WATER IN THE EVACUATED AREAS" (26 reports)
+     - "Failure to follow this advisory could result in illness" (26 reports)
+     - "Do Not Drink Order" (25 reports)
+     - "Eaton Fire Evacuated Areas of Pasadena Water and Power water system is potentially impacted with debris and elevated turbidity" (25 reports)
 
-BU. Fuels_Treatment_Effectiveness_Report
-   Reports with this section: 2 of 2
-   First: Report_Sequence 001 (EF_20260806_1044, 08/06/2026 10:44 AM)
-   Last:  Report_Sequence 002 (EF_20260806_1047, 08/06/2026 10:47 AM)
+BU. Unsafe_Drinking_Water_Notice
+   Reports with this section: 29 of 211
+   First: Report_Sequence 066 (EF_20250110_1004, 01/10/2025 10:04 AM)
+   Last:  Report_Sequence 094 (EF_20250111_1123, 01/11/2025 11:23 AM)
    Section title(s) on the report pages:
-     - "Fuels Treatment Effectiveness Report" (2 reports)
+     - "Unsafe Drinking Water Notice" (29 reports)
+
+BV. California_Wildfires_Reunifications
+   Reports with this section: 15 of 211
+   First: Report_Sequence 069 (EF_20250110_1118, 01/10/2025 11:18 AM)
+   Last:  Report_Sequence 083 (EF_20250110_2040, 01/10/2025 8:40 PM)
+   Section title(s) on the report pages:
+     - "California Wildfires Reunifications" (15 reports)
+
+BW. Forest_Closures
+   Reports with this section: 131 of 211
+   First: Report_Sequence 081 (EF_20250110_2006, 01/10/2025 8:06 PM)
+   Last:  Report_Sequence 211 (EF_20260806_1047, 08/06/2026 10:47 AM)
+   Section title(s) on the report pages:
+     - "Forest Closures" (117 reports)
+     - "Angeles National Forest Closure" (14 reports)
+
+BX. Pasadena_Unified_School_District
+   Reports with this section: 95 of 211
+   First: Report_Sequence 117 (EF_20250113_0718, 01/13/2025 7:18 AM)
+   Last:  Report_Sequence 211 (EF_20260806_1047, 08/06/2026 10:47 AM)
+   Section title(s) on the report pages:
+     - "Pasadena Unified School District Closure" (49 reports)
+     - "Pasadena Unified School District" (46 reports)
+
+BY. Repopulation_Recovery_Information
+   Reports with this section: 10 of 211
+   First: Report_Sequence 158 (EF_20250117_0808, 01/17/2025 8:08 AM)
+   Last:  Report_Sequence 167 (EF_20250118_1145, 01/18/2025 11:45 AM)
+   Section title(s) on the report pages:
+     - "Repopulation & Recovery Information" (10 reports)
+
+BZ. Shelter_In_Place
+   Reports with this section: 7 of 211
+   First: Report_Sequence 173 (EF_20250118_1533, 01/18/2025 3:33 PM)
+   Last:  Report_Sequence 179 (EF_20250119_1227, 01/19/2025 12:27 PM)
+   Section title(s) on the report pages:
+     - "Shelter In Place" (7 reports)
+
+CA. Fuels_Treatment_Effectiveness_Report
+   Reports with this section: 11 of 211
+   First: Report_Sequence 201 (EF_20260615_1744, 06/15/2026 5:44 PM)
+   Last:  Report_Sequence 211 (EF_20260806_1047, 08/06/2026 10:47 AM)
+   Section title(s) on the report pages:
+     - "Fuels Treatment Effectiveness Report" (11 reports)
